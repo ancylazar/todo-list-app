@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Colorful To-Do List with Timer, Notes & View</title>
+<style>
+  body {
+    font-family: "Poppins", sans-serif;
+    background: linear-gradient(135deg, #74b9ff, #a29bfe, #81ecec);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0;
+  }
+
+  .container {
+    width: 430px;
+    background: white;
+    border-radius: 18px;
+    padding: 25px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+  }
+
+  h2 {
+    text-align: center;
+    color: #2d3436;
+    font-size: 1.6rem;
+    margin-bottom: 15px;
+  }
+
+  .input-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  input, textarea {
+    width: 100%;
+    padding: 10px;
+    border: 2px solid #dfe6e9;
+    border-radius: 10px;
+    font-size: 14px;
+    transition: 0.3s;
+  }
+
+  input:focus, textarea:focus {
+    border-color: #74b9ff;
+    outline: none;
+    box-shadow: 0 0 6px rgba(116, 185, 255, 0.7);
+  }
+
+  button {
+    border: none;
+    color: white;
+    font-weight: bold;
+    padding: 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+
+  button:hover {
+    transform: scale(1.05);
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+    margin-top: 20px;
+  }
+
+  li {
+    background: linear-gradient(135deg, #ffeaa7, #fab1a0);
+    padding: 12px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: 0.3s;
+  }
+
+  li:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+  }
+
+  li.completed {
+    background: linear-gradient(135deg, #55efc4, #00b894);
+    text-decoration: line-through;
+    color: white;
+  }
+
+  .note {
+    font-size: 13px;
+    color: #2d3436;
+    background: #ffeaa7;
+    padding: 5px 8px;
+    border-radius: 6px;
+  }
+
+  .timer {
+    font-size: 13px;
+    color: #d63031;
+    font-weight: bold;
+  }
+
+  .actions {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .done { background: linear-gradient(45deg, #00b894, #55efc4); }
+  .delete { background: linear-gradient(45deg, #d63031, #e17055); }
+  .view { background: linear-gradient(45deg, #6c5ce7, #0984e3); }
+
+  .done:hover { background: linear-gradient(45deg, #55efc4, #00b894); }
+  .delete:hover { background: linear-gradient(45deg, #e17055, #d63031); }
+  .view:hover { background: linear-gradient(45deg, #0984e3, #6c5ce7); }
+
+  /* Popup modal */
+  .modal {
+    display: none;
+    position: fixed;
+    z-index: 10;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    justify-content: center;
+    align-items: center;
+  }
+
+  .modal-content {
+    background: white;
+    padding: 20px;
+    border-radius: 15px;
+    width: 320px;
+    text-align: center;
+    animation: pop 0.3s ease;
+  }
+
+  @keyframes pop {
+    0% { transform: scale(0.8); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .close {
+    background: crimson;
+    color: white;
+    padding: 6px 12px;
+    border: none;
+    border-radius: 6px;
+    margin-top: 10px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h2>🌈 To-Do List with Timer, Notes & View</h2>
+    <div class="input-row">
+      <input type="text" id="taskInput" placeholder="Enter your task...">
+      <textarea id="noteInput" placeholder="Add a note (optional)" rows="2"></textarea>
+      <input type="number" id="timerInput" placeholder="Set timer (minutes)">
+      <button style="background:linear-gradient(45deg,#6c5ce7,#0984e3);" onclick="addTask()">Add Task</button>
+    </div>
+    <ul id="taskList"></ul>
+  </div>
+
+  <!-- View Modal -->
+  <div id="viewModal" class="modal">
+    <div class="modal-content">
+      <h3 id="viewTitle">Task Details</h3>
+      <p id="viewNote"></p>
+      <p id="viewTimer"></p>
+      <button class="close" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+
+  <script>
+    function addTask() {
+      const taskText = document.getElementById("taskInput").value.trim();
+      const noteText = document.getElementById("noteInput").value.trim();
+      const timerMinutes = parseInt(document.getElementById("timerInput").value);
+
+      if (taskText === "") {
+        alert("Please enter a task!");
+        return;
+      }
+
+      const li = document.createElement("li");
+
+      const taskContent = document.createElement("span");
+      taskContent.textContent = "📝 " + taskText;
+      li.appendChild(taskContent);
+
+      const note = document.createElement("div");
+      if (noteText) {
+        note.className = "note";
+        note.textContent = "💡 " + noteText;
+        li.appendChild(note);
+      }
+
+      let remaining = isNaN(timerMinutes) || timerMinutes <= 0 ? null : timerMinutes * 60;
+      let timerDisplay = null;
+      if (remaining) {
+        timerDisplay = document.createElement("div");
+        timerDisplay.className = "timer";
+        li.appendChild(timerDisplay);
+        updateTimer(timerDisplay, remaining);
+        const interval = setInterval(() => {
+          remaining--;
+          updateTimer(timerDisplay, remaining);
+          if (remaining <= 0) {
+            clearInterval(interval);
+            timerDisplay.textContent = "⏰ Time’s up!";
+            timerDisplay.style.color = "#00b894";
+            alert(`⏰ Time’s up for "${taskText}"`);
+          }
+        }, 1000);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "actions";
+
+      const doneBtn = document.createElement("button");
+      doneBtn.textContent = "✅ Done";
+      doneBtn.className = "done";
+      doneBtn.onclick = () => li.classList.toggle("completed");
+
+      const viewBtn = document.createElement("button");
+      viewBtn.textContent = "👁 View";
+      viewBtn.className = "view";
+      viewBtn.onclick = () => showModal(taskText, noteText || "No notes", timerDisplay ? timerDisplay.textContent : "No timer set");
+
+      const deleteBtn = document.createElement("button");
+      deleteBtn.textContent = "🗑 Delete";
+      deleteBtn.className = "delete";
+      deleteBtn.onclick = () => li.remove();
+
+      actions.appendChild(doneBtn);
+      actions.appendChild(viewBtn);
+      actions.appendChild(deleteBtn);
+      li.appendChild(actions);
+      document.getElementById("taskList").appendChild(li);
+
+      document.getElementById("taskInput").value = "";
+      document.getElementById("noteInput").value = "";
+      document.getElementById("timerInput").value = "";
+    }
+
+    function updateTimer(element, seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      element.textContent = `⏳ ${mins}m ${secs}s remaining`;
+    }
+
+    function showModal(task, note, timer) {
+      document.getElementById("viewTitle").textContent = "📝 " + task;
+      document.getElementById("viewNote").textContent = "💡 Note: " + note;
+      document.getElementById("viewTimer").textContent = "⏰ Timer: " + timer;
+      document.getElementById("viewModal").style.display = "flex";
+    }
+
+    function closeModal() {
+      document.getElementById("viewModal").style.display = "none";
+    }
+  </script>
+</body>
+</html>
